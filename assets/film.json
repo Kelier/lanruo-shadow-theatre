@@ -1,0 +1,263 @@
+{
+  "beats": [
+    {
+      "id": 1,
+      "shot": "wide",
+      "gesture": "knock",
+      "reaction": "listen",
+      "space": 1.2,
+      "speaker": "n",
+      "line": "兰若寺。有人么？小生想借一角屋檐，避避雨。",
+      "start": 7.6,
+      "end": 12.728
+    },
+    {
+      "id": 2,
+      "shot": "two",
+      "gesture": "drawBack",
+      "reaction": "turn",
+      "space": 1.5,
+      "speaker": "q",
+      "line": "公子，莫回头。灯也别举高。",
+      "start": 14.941,
+      "end": 18.006
+    },
+    {
+      "id": 3,
+      "shot": "lantern",
+      "gesture": "lower",
+      "reaction": "listen",
+      "space": 1.0,
+      "speaker": "n",
+      "line": "好。我看着门槛。这样，还刺眼么？",
+      "start": 20.772,
+      "end": 25.364
+    },
+    {
+      "id": 4,
+      "shot": "qian",
+      "gesture": "nod",
+      "reaction": "still",
+      "space": 1.6,
+      "speaker": "q",
+      "line": "好多年了。你是头一个，肯把灯放低的人。",
+      "start": 27.208,
+      "end": 31.467
+    },
+    {
+      "id": 5,
+      "shot": "ning",
+      "gesture": "listen",
+      "reaction": "still",
+      "space": 0.8,
+      "speaker": "n",
+      "line": "姑娘也在这里避雨？",
+      "start": 34.418,
+      "end": 35.941
+    },
+    {
+      "id": 6,
+      "shot": "two",
+      "gesture": "bow",
+      "reaction": "listen",
+      "space": 1.8,
+      "speaker": "q",
+      "line": "是啊。等着等着，门外那株槐树，都空了心。",
+      "start": 37.416,
+      "end": 41.901
+    },
+    {
+      "id": 7,
+      "shot": "hands",
+      "gesture": "reach",
+      "reaction": "drawBack",
+      "space": 1.2,
+      "speaker": "n",
+      "line": "风从门缝里来。你把手收一收。",
+      "start": 45.22,
+      "end": 48.518
+    },
+    {
+      "id": 8,
+      "shot": "qian",
+      "gesture": "turn",
+      "reaction": "still",
+      "space": 1.5,
+      "speaker": "q",
+      "line": "你不问，我是人，是鬼？",
+      "start": 50.731,
+      "end": 53.297
+    },
+    {
+      "id": 9,
+      "shot": "ning",
+      "gesture": "bow",
+      "reaction": "listen",
+      "space": 1.4,
+      "speaker": "n",
+      "line": "问了，你就不冷了么？",
+      "start": 56.064,
+      "end": 58.25
+    },
+    {
+      "id": 10,
+      "shot": "qian",
+      "gesture": "nod",
+      "reaction": "still",
+      "space": 1.5,
+      "speaker": "q",
+      "line": "我叫小倩。",
+      "start": 60.833,
+      "end": 61.887
+    },
+    {
+      "id": 11,
+      "shot": "lantern",
+      "gesture": "lower",
+      "reaction": "reach",
+      "space": 2.0,
+      "speaker": "n",
+      "line": "小生宁采臣。这盏灯给你。门槛高，照着脚下。",
+      "start": 64.653,
+      "end": 70.171
+    },
+    {
+      "id": 12,
+      "shot": "two",
+      "gesture": "reach",
+      "reaction": "still",
+      "space": 0.8,
+      "speaker": "q",
+      "line": "那你怎么走？",
+      "start": 73.86,
+      "end": 74.886
+    },
+    {
+      "id": 13,
+      "shot": "wide",
+      "gesture": "turn",
+      "reaction": "listen",
+      "space": 1.8,
+      "speaker": "n",
+      "line": "我认得雨声。明夜，我来取灯。",
+      "start": 76.361,
+      "end": 79.723
+    },
+    {
+      "id": 14,
+      "shot": "qian",
+      "gesture": "turn",
+      "reaction": "still",
+      "space": 2.0,
+      "speaker": "q",
+      "line": "明夜……我给你留门。",
+      "start": 83.043,
+      "end": 85.3
+    }
+  ],
+  "assets": {
+    "nSource": {
+      "x": 0,
+      "y": 0,
+      "w": 1152,
+      "h": 864
+    },
+    "nLeg": {
+      "x": 443,
+      "y": 487,
+      "w": 240,
+      "h": 344
+    },
+    "nBody": {
+      "x": 400,
+      "y": 206,
+      "w": 245,
+      "h": 408
+    },
+    "nHead": {
+      "x": 465,
+      "y": 46,
+      "w": 161,
+      "h": 199
+    },
+    "nArm": {
+      "x": 562,
+      "y": 253,
+      "w": 287,
+      "h": 155
+    },
+    "lamp": {
+      "x": 766,
+      "y": 351,
+      "w": 130,
+      "h": 243
+    },
+    "nPaper": {
+      "x": 0,
+      "y": 0,
+      "w": 1152,
+      "h": 864
+    },
+    "qSource": {
+      "x": 0,
+      "y": 0,
+      "w": 1152,
+      "h": 864
+    },
+    "qBody": {
+      "x": 475,
+      "y": 214,
+      "w": 308,
+      "h": 618
+    },
+    "qHead": {
+      "x": 536,
+      "y": 43,
+      "w": 157,
+      "h": 413
+    },
+    "qArm": {
+      "x": 308,
+      "y": 266,
+      "w": 290,
+      "h": 196
+    },
+    "qPaper": {
+      "x": 0,
+      "y": 0,
+      "w": 1152,
+      "h": 864
+    },
+    "setSource": {
+      "x": 0,
+      "y": 0,
+      "w": 1344,
+      "h": 756
+    },
+    "temple": {
+      "x": 707,
+      "y": 0,
+      "w": 637,
+      "h": 716
+    },
+    "tree": {
+      "x": 0,
+      "y": 0,
+      "w": 659,
+      "h": 586
+    },
+    "silk": {
+      "x": 1111,
+      "y": 321,
+      "w": 117,
+      "h": 307
+    },
+    "sky": {
+      "x": 0,
+      "y": 0,
+      "w": 1344,
+      "h": 756
+    }
+  },
+  "cost": "1.05574"
+}

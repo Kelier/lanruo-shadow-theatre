@@ -1,0 +1,8 @@
+{
+  "name": "lanruo-shadow-theatre",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc --noEmit && node build.mjs" },
+  "devDependencies": { "esbuild": "0.27.3", "typescript": "5.9.2" }
+}
