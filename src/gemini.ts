@@ -176,6 +176,7 @@ export async function splitImage(
   h: number,
   names: string[],
   signal: AbortSignal,
+  detail = false,
 ): Promise<string[]> {
   if (names.length < 3 || names.length > 6) throw Error("请指定 3 至 6 层。");
   const [, mime, data] =
@@ -184,7 +185,11 @@ export async function splitImage(
   const prompt =
     "Decompose the supplied image into exactly " +
     names.length +
-    " separate full-canvas registered PNG layers. Restore occluded parts, preserve coordinates, size, cutwork and colors. Layer one is a fully inpainted opaque background. The other layers must be isolated on true alpha transparency. Ordered layers: " +
+    " separate full-canvas registered PNG layers. Restore occluded parts, preserve coordinates, size, cutwork and colors. " +
+    (detail
+      ? "This input is a single isolated puppet component. Split only this component. Every output is on true alpha transparency, including the first. Preserve the original silhouette and registration. "
+      : "Layer one is a fully inpainted opaque background. The other layers must be isolated on true alpha transparency. ") +
+    "Back to front ordered layers: " +
     names.map((name, i) => i + 1 + ". " + name).join("\n");
   const result = await call<Interaction>(
     "/interactions",

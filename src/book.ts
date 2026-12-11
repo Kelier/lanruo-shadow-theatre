@@ -30,6 +30,7 @@ export interface Cue {
 export interface Layer extends Sprite {
   name: string;
   base: boolean;
+  children?: Layer[];
   motion?: "fixed" | "head" | "arm";
   pivotX?: number;
   pivotY?: number;
@@ -256,6 +257,39 @@ function media(x: unknown, type: "image" | "audio", film: Film): x is string {
       : /^data:audio\/(wav|mpeg|mp3|ogg|webm|mp4|x-wav);base64,[a-z\d+/=]+$/i
   ).test(x);
 }
+/** 逐级验证图层，子件坐标相对父件，旧剧册可省略子件。 */
+function validPart(value: unknown, film: Film, child = false): boolean {
+  return (
+    record(value) &&
+    typeof value.name === "string" &&
+    typeof value.base === "boolean" &&
+    media(value.url, "image", film) &&
+    [value.x, value.y, value.w, value.h].every(Number.isFinite) &&
+    Number(value.w) > 0 &&
+    Number(value.h) > 0 &&
+    (value.children === undefined ||
+      (!child &&
+        Array.isArray(value.children) &&
+        value.children.length > 0 &&
+        value.children.every((p) => validPart(p, film, true))))
+  );
+}
+/** 为未改动的内置头帽装配手工示范子件，兼容早期剧册。 */
+export function mountSampleParts(book: Book, film: Film): void {
+  if (!film.assets.nCap || !film.assets.nHair || !film.assets.nFace) return;
+  for (const a of book.assets)
+    for (const l of a.layers) {
+      if (l.url !== "@nHead" || l.children) continue;
+      l.children = [
+        ["nHair", "鬓发帽带"],
+        ["nFace", "脸与颈"],
+        ["nCap", "巾帽"],
+      ].map(([key, name]) => {
+        const { x, y, w, h } = film.assets[key];
+        return { x, y, w, h, url: "@" + key, name, base: false };
+      });
+    }
+}
 /** 验证导入剧册，以免损坏的工程覆盖当前编辑内容。 */
 export function validBook(value: unknown, film: Film): value is Book {
   if (
@@ -285,19 +319,7 @@ export function validBook(value: unknown, film: Film): value is Book {
     )
       return false;
     ids.add(a.id);
-    if (
-      !a.layers.every(
-        (l) =>
-          record(l) &&
-          typeof l.name === "string" &&
-          typeof l.base === "boolean" &&
-          media(l.url, "image", film) &&
-          [l.x, l.y, l.w, l.h].every(Number.isFinite) &&
-          Number(l.w) > 0 &&
-          Number(l.h) > 0,
-      )
-    )
-      return false;
+    if (!a.layers.every((l) => validPart(l, film))) return false;
   }
   const eps = new Set<string>();
   for (const e of value.episodes) {

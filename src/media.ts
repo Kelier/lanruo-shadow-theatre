@@ -96,7 +96,10 @@ export class Scene {
       const a = this.collection.get(id);
       if (!a) continue;
       urls.add(a.source);
-      for (const p of a.layers) urls.add(p.url);
+      for (const p of a.layers) {
+        urls.add(p.url);
+        for (const child of p.children ?? []) urls.add(child.url);
+      }
     }
     await Promise.all(
       [...urls].map(async (ref) => {
@@ -142,7 +145,13 @@ export class Scene {
         c.rotate(gesture * (hand ? 0.35 : 0.13));
         c.translate(-px, -py);
       }
-      c.drawImage(img, p.x, p.y, p.w, p.h);
+      if (p.children?.length) {
+        for (const child of p.children) {
+          const part = this.textures.get(child.url);
+          if (part)
+            c.drawImage(part, p.x + child.x, p.y + child.y, child.w, child.h);
+        }
+      } else c.drawImage(img, p.x, p.y, p.w, p.h);
       c.restore();
     }
     c.restore();
@@ -410,6 +419,7 @@ export async function alignLayers(
   asset: Asset,
   imgs: HTMLImageElement[],
   names: string[],
+  detail = false,
 ): Promise<Asset["layers"]> {
   const layers: Asset["layers"] = [];
   for (const [i, img] of imgs.entries()) {
@@ -461,6 +471,10 @@ export async function alignLayers(
     });
   }
   const backgrounds = layers.filter((l) => l.base);
+  if (detail) {
+    if (backgrounds.length) throw Error("子件需要透明底，已保留原部件。");
+    return layers;
+  }
   if (backgrounds.length !== 1)
     throw Error(
       "没有得到一个底景和透明前景部件，请细化拆层清单。原素材已保留。",

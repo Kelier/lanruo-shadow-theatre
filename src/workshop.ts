@@ -1,9 +1,14 @@
+import { layerPlate } from "./layer-plate";
+import { masthead, benchMarkup } from "./desk-shell";
+import { historyPanel, craftPanel, rolePanel } from "./almanac";
 import { printBook } from "./print-book";
 import {
   books,
+  mountSampleParts,
+  type Asset,
+  type Layer,
   duration,
   episode,
-  KINDS,
   resolveImage,
   saveBook,
   seed,
@@ -16,6 +21,7 @@ import { credentials } from "./gemini";
 import { Scene, recordVideo, soundtrack } from "./media";
 import {
   audioPanel,
+  layerEditor,
   assetForm,
   castPanel,
   orbitPanel,
@@ -53,6 +59,111 @@ let position = 0,
   poster = true,
   toastTimer = 0,
   saveState = "本机剧册";
+let view: "stage" | "bench" =
+  READER || location.hash === "#stage" ? "stage" : "bench";
+let focusLayer: Layer | undefined;
+let assetId = "",
+  releasePlate: (() => void) | undefined;
+let dark = true,
+  motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** 将选中素材直接放到分层工作台。 */
+function showBenchAsset(a: Asset): void {
+  assetId = a.id;
+  changeView("bench");
+}
+/** 装配当前戏箱与分层图版，释放旧观察器。 */
+function mountBench(): void {
+  releasePlate?.();
+  const a =
+    book.assets.find((x) => x.id === assetId) ??
+    book.assets.find((x) => x.kind === "actor") ??
+    book.assets[0];
+  assetId = a?.id ?? "";
+  const host = el("#bench-slot");
+  host.innerHTML = benchMarkup(book, FILM, a, READER);
+  if (a)
+    releasePlate = layerPlate(
+      el("#layer-desk"),
+      a,
+      FILM,
+      {
+        turn: (asset, i) => orbitPanel(ctx, asset, i, READER || asset !== a),
+        split: READER
+          ? undefined
+          : (asset, parent) =>
+              layerEditor(ctx, asset, parent, () => {
+                focusLayer = parent;
+                showBenchAsset(asset);
+              }),
+      },
+      focusLayer,
+    );
+  focusLayer = undefined;
+  host.querySelectorAll<HTMLButtonElement>("[data-bench-asset]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const next = book.assets[Number(b.dataset.benchAsset)];
+        if (next.id === assetId) return;
+        assetId = next.id;
+        mountBench();
+        host
+          .querySelector<HTMLButtonElement>(
+            '[data-bench-asset][aria-pressed="true"]',
+          )
+          ?.focus({ preventScroll: true });
+      }),
+  );
+  for (const [i] of STEPS.entries())
+    action("make" + i, () => (i === 3 && a ? layerEditor(ctx, a) : step(i)));
+  action("benchAdd", () => assetForm(ctx));
+  action("emptyAdd", () => assetForm(ctx));
+}
+/** 切换演出与拆件，保留折子和播放时间。 */
+function changeView(next: "bench" | "stage"): void {
+  view = next;
+  if (view === "bench") {
+    pause();
+    mountBench();
+  }
+  app.dataset.view = view;
+  for (const key of ["stage", "bench"]) {
+    app
+      .querySelector('[data-act="' + key + '"]')
+      ?.setAttribute("aria-current", key === view ? "page" : "false");
+  }
+  if (view === "stage") {
+    releasePlate?.();
+    releasePlate = undefined;
+    if (scene) paint();
+  }
+  if (!READER && location.hash !== (view === "stage" ? "#stage" : "#layers")) {
+    try {
+      history.replaceState(null, "", view === "stage" ? "#stage" : "#layers");
+    } catch {
+      /* 本地离线文件不依赖地址栏状态。 */
+    }
+  }
+}
+/** 灯色与导览动效只影响本次页面。 */
+function setAtmosphere(): void {
+  const root = document.documentElement;
+  root.dataset.mantle = dark ? "dark" : "light";
+  root.dataset.motion = motion ? "on" : "off";
+  document.dispatchEvent(new Event("theatre-atmosphere"));
+  for (const [id, on, graphic, tip] of [
+    ["theme", dark, dark ? "sun" : "moon", dark ? "切换到亮幕" : "切换到暗幕"],
+    ["ambient", motion, motion ? "motion" : "still", "背景动效"],
+  ] as const) {
+    const b = app.querySelector<HTMLButtonElement>('[data-act="' + id + '"]');
+    if (b) {
+      b.innerHTML = icon(graphic);
+      b.title = b.ariaLabel = tip;
+      b.setAttribute("aria-pressed", String(on));
+    }
+  }
+}
+
 declare global {
   interface Window {
     studioReady: Promise<void>;
@@ -170,7 +281,7 @@ function step(i: number): void {
   if (i === 0) scriptPanel(ctx);
   else if (i === 1) castPanel(ctx);
   else if (i === 2) shotPanel(ctx);
-  else if (i === 3) pickAsset();
+  else if (i === 3) changeView("bench");
   else finishPanel();
 }
 /** 模块共享当前剧册，避免异步界面持有上一个折子的状态。 */
@@ -188,7 +299,7 @@ const ctx: Desk = {
   edit,
   select,
   next: step,
-  showAsset: (a) => orbitPanel(ctx, a),
+  showAsset: showBenchAsset,
 };
 /** 绑定本次渲染产生的按钮。 */
 function action(id: string, fn: () => void | Promise<void>): void {
@@ -239,21 +350,9 @@ async function refresh(): Promise<void> {
     .join("");
   app.className = READER ? "reader" : "";
   app.innerHTML =
-    '<a class="skip" href="#main">进入舞台</a><header class="topbar"><div class="brand"><span class="brand-mark">' +
-    icon("theater") +
-    "</span><strong>影戏工坊</strong></div>" +
-    btn("library", "book", book.title, "book-switch") +
-    '<div class="top-actions">' +
-    (READER
-      ? btn("printBook", "book", "图文台本")
-      : btn(
-          "key",
-          "key",
-          "Gemini 密钥",
-          "key-button " + (credentials() ? "key-on" : ""),
-          true,
-        ) + btn("export", "download", "导出剧册", "primary")) +
-    '</div></header><div class="layout"><aside class="rail"><div class="heading-line"><h2>折子目录</h2>' +
+    '<a class="skip" href="#work-start">进入工作区</a>' +
+    masthead(book, READER, Boolean(credentials())) +
+    '<div id="work-start" tabindex="-1"></div><div id="bench-slot"></div><div class="layout"><aside class="rail"><div class="heading-line"><h2>折子目录</h2>' +
     (READER ? "" : btn("new", "plus", "新建一折", "", true)) +
     '</div><nav class="episodes" aria-label="折子目录">' +
     book.episodes
@@ -276,7 +375,9 @@ async function refresh(): Promise<void> {
           "</small></span></button>",
       )
       .join("") +
-    '</nav><div class="rail-foot">' +
+    "</nav>" +
+    btn("library", "library", book.title, "library-open") +
+    '<div class="rail-foot">' +
     icon("save") +
     "<span>" +
     esc(saveState) +
@@ -296,6 +397,7 @@ async function refresh(): Promise<void> {
     esc(ep.title) +
     "</h2>" +
     btn("begin", "play", "开演", "hero-play") +
+    (READER ? "" : btn("behind", "puppet", "幕后试偶", "backstage-open")) +
     '</div></div><div class="stage-controls">' +
     btn("play", "play", "播放", "", true) +
     '<span class="clock" id="now"></span><input type="range" id="seek" aria-label="演出进度" min="0" max="' +
@@ -303,6 +405,7 @@ async function refresh(): Promise<void> {
     '" step=".05" value="0">' +
     btn("subs", "subs", "切换字幕", "", true) +
     btn("sound", muted ? "mute" : "sound", "切换静音", "", true) +
+    btn("rod-view", "puppet", "切换到幕后试偶", "", true) +
     btn("full", "full", "全屏舞台", "", true) +
     "</div></div>" +
     (READER
@@ -333,7 +436,7 @@ async function refresh(): Promise<void> {
       (b.onclick = () => {
         pause();
         paint();
-        ctx.showAsset(book.assets[Number(b.dataset.asset)]);
+        orbitPanel(ctx, book.assets[Number(b.dataset.asset)]);
       }),
   );
   for (const [i] of STEPS.entries()) action("step" + i, () => step(i));
@@ -346,6 +449,27 @@ async function refresh(): Promise<void> {
     assetForm(ctx);
   });
   action("key", () => settings(ctx));
+  action("deskBook", volumePanel);
+  action("stage", () => changeView("stage"));
+  action("bench", () => changeView("bench"));
+  action("theme", () => {
+    dark = !dark;
+    setAtmosphere();
+  });
+  action("ambient", () => {
+    motion = !motion;
+    setAtmosphere();
+  });
+  const openInfo = (open: () => void): void => {
+    pause();
+    if (scene) paint();
+    open();
+  };
+  action("history", () => openInfo(historyPanel));
+  action("craft", () => openInfo(() => craftPanel(FILM)));
+  action("roles", () => openInfo(() => rolePanel(FILM)));
+  setAtmosphere();
+  changeView(view);
   action("library", () => (READER ? readerContents() : volumePanel()));
   action("export", volumeExport);
   action("printBook", () => {
@@ -356,6 +480,21 @@ async function refresh(): Promise<void> {
   action("next", () => jump(1));
   action("play", toggle);
   action("begin", toggle);
+  /** 从当前折的演员进入幕后，返回前台时仍保留原来的进度。 */
+  const backstage = (): void => {
+    const a =
+      book.assets.find(
+        (a) => a.kind === "actor" && Object.values(ep.cast).includes(a.id),
+      ) ?? book.assets[0];
+    if (!a) {
+      notify("请先制作角色素材。");
+      return;
+    }
+    showBenchAsset(a);
+    el<HTMLButtonElement>('#layer-desk [data-act="puppet"]').click();
+  };
+  action("behind", backstage);
+  action("rod-view", backstage);
   action("subs", () => {
     caption = !caption;
     el('[data-act="subs"]').setAttribute("aria-pressed", String(caption));
@@ -413,49 +552,6 @@ function readerContents(): void {
       await refresh();
     }),
   );
-}
-/** 从戏箱选择一个原画或已拆素材。 */
-function pickAsset(): void {
-  const p = panel(
-    "选择分层素材",
-    "layers",
-    '<div class="asset-grid">' +
-      book.assets
-        .map(
-          (a, i) =>
-            '<button data-act="a' +
-            i +
-            '" class="asset-card"><span class="asset-art ' +
-            a.kind +
-            '"><img src="' +
-            esc(resolveImage(a.source, FILM)) +
-            '" alt=""></span><span class="asset-caption"><b>' +
-            esc(a.name) +
-            "</b><small>" +
-            esc(KINDS[a.kind]) +
-            "</small></span></button>",
-        )
-        .join("") +
-      '</div><div class="actions">' +
-      btn("new", "image", "设计素材") +
-      btn("next", "video", "前往成片", "primary") +
-      "</div>",
-    true,
-  );
-  book.assets.forEach((a, i) =>
-    on(p, "a" + i, () => {
-      p.close();
-      ctx.showAsset(a);
-    }),
-  );
-  on(p, "new", () => {
-    p.close();
-    assetForm(ctx);
-  });
-  on(p, "next", () => {
-    p.close();
-    finishPanel();
-  });
 }
 /** 以本地自包含文件封装整册，密钥和编辑表单均不进入输出。 */
 function editionFile(): Blob {
@@ -594,6 +690,7 @@ function finishPanel(): void {
   });
   on(p, "preview", async () => {
     p.close();
+    changeView("stage");
     position = 0;
     if (audio) audio.currentTime = 0;
     await toggle();
@@ -655,6 +752,7 @@ function volumePanel(): void {
     p.close();
     pause();
     book = b;
+    mountSampleParts(b, FILM);
     select(b.episodes[0].id);
     localStorage.setItem("shadow-active-book", book.id);
     if (!library.some((v) => v.id === b.id)) library.push(b);
@@ -695,6 +793,36 @@ function volumePanel(): void {
     });
   };
 }
+/** 仅在暗场与开启动效时，让灯光在桌面随指针或在手机上按手势移动。 */
+function makeLightInteractive(): void {
+  let pending = 0,
+    dx = 0,
+    dy = 0,
+    target: HTMLElement | null = null;
+  const light = (): void => {
+    pending = 0;
+    if (target) {
+      target.style.setProperty("--lx", dx + "px");
+      target.style.setProperty("--ly", dy + "px");
+    }
+  };
+  app.addEventListener("pointermove", (e) => {
+    if (
+      !motion ||
+      !dark ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    target = (e.target as Element).closest<HTMLElement>(
+      ".source-sheet,.screen",
+    );
+    if (!target) return;
+    const r = target.getBoundingClientRect();
+    dx = e.clientX - r.left;
+    dy = e.clientY - r.top;
+    if (!pending) pending = requestAnimationFrame(light);
+  });
+}
 /** 从离线版或当前机器上的剧册启动。 */
 async function boot(): Promise<void> {
   if (READER) {
@@ -722,9 +850,11 @@ async function boot(): Promise<void> {
       }
     }
   }
+  mountSampleParts(book, FILM);
   activeId = book.episodes[0].id;
   await refresh();
   el(".workspace").classList.add("shell-enter");
+  makeLightInteractive();
 }
 window.studioReady = boot().catch((e) => {
   app.textContent = "影戏工坊未能打开：" + String(e?.message ?? e);

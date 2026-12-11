@@ -9,6 +9,7 @@ import {
   resolveImage,
   type Cue,
   type Kind,
+  type Layer,
   type Asset,
   type Episode,
 } from "./book";
@@ -608,22 +609,42 @@ export function assetForm(
   });
 }
 /** 在制作环节选择素材、定义拆层指令，再按模型真实结果替换原图层。 */
-export function layerEditor(ctx: Desk, a: Asset): void {
-  const list = [...LAYER_NAMES[a.kind]];
+export function layerEditor(
+  ctx: Desk,
+  a: Asset,
+  parent?: Layer,
+  done?: () => void,
+): void {
+  const list = parent
+    ? /头|帽|发|脸/.test(parent.name)
+      ? ["后发与冠带", "脸部与颈部", "头冠与前发"]
+      : ["后侧构件", "主体", "前侧装饰"]
+    : [...LAYER_NAMES[a.kind]];
+  const input = parent
+    ? {
+        ...a,
+        source: parent.url,
+        width: parent.w,
+        height: parent.h,
+        name: parent.name,
+      }
+    : a;
   const p = panel(
-    "Nano3 拆层",
+    parent ? "Nano3 细拆部件" : "Nano3 拆层",
     "layers",
     '<div class="split-source"><img alt="" src="' +
-      esc(resolveImage(a.source, ctx.film)) +
+      esc(resolveImage(input.source, ctx.film)) +
       '"><div><strong>' +
-      esc(a.name) +
+      esc(input.name) +
       "</strong><p>原图 · " +
-      a.width +
+      input.width +
       " × " +
-      a.height +
+      input.height +
       '</p></div></div><label>分层清单<textarea id="layer-names" rows="6">' +
       esc(list.join("\n")) +
-      '</textarea></label><p class="hint">每行一层，共 3–6 层。第一层为补全的背景。</p><div class="actions">' +
+      '</textarea></label><p class="hint">每行一层，共 3–6 层。' +
+      (parent ? "全部子件使用透明底。" : "第一层为补全的背景。") +
+      '</p><div class="actions">' +
       btn("split", "layers", "生成分层", "primary job-button") +
       "</div>",
   );
@@ -638,11 +659,12 @@ export function layerEditor(ctx: Desk, a: Asset): void {
         throw Error("清单需要 3–6 层。");
       p.message("Nano3 正在分层与补全，可能需要数分钟…");
       const result = await splitImage(
-        resolveImage(a.source, ctx.film),
-        a.width,
-        a.height,
+        resolveImage(input.source, ctx.film),
+        input.width,
+        input.height,
         names,
         signal,
+        Boolean(parent),
       );
       const imgs = await Promise.all(result.map(decode));
       if (signal.aborted) return;
@@ -652,19 +674,26 @@ export function layerEditor(ctx: Desk, a: Asset): void {
         )
       )
         throw Error("返回图层画幅不一致，原素材已保留。");
-      const layers = await alignLayers(a, imgs, names);
+      const layers = await alignLayers(input, imgs, names, Boolean(parent));
       if (signal.aborted) return;
       forkAssetUse(ctx, a);
-      a.layers = layers;
+      if (parent) parent.children = layers;
+      else a.layers = layers;
       await ctx.changed();
       p.close();
-      ctx.showAsset(a);
+      if (done) done();
+      else ctx.showAsset(a);
       ctx.notify("分层已收入戏箱");
     }),
   );
 }
 /** 从任何一项素材打开真实皮影片转台，支持只看一个任意部件。 */
-export function orbitPanel(ctx: Desk, a: Asset): void {
+export function orbitPanel(
+  ctx: Desk,
+  a: Asset,
+  initial = -1,
+  inspectOnly = false,
+): void {
   const p = panel(
     a.name,
     "orbit",
@@ -686,12 +715,12 @@ export function orbitPanel(ctx: Desk, a: Asset): void {
   const host = el("#turntable", p.root);
   let rig: Turntable | undefined,
     spin = false,
-    selection = -1;
+    selection = initial;
   const choose = (i: number): void => {
     selection = i;
     const tuning =
       p.root.querySelector<HTMLButtonElement>('[data-act="joint"]');
-    if (tuning) tuning.hidden = i < 0 || a.layers[i]?.base;
+    if (tuning) tuning.hidden = inspectOnly || i < 0 || a.layers[i]?.base;
     rig?.select(i);
     if (!rig) {
       const img = new Image();
@@ -750,6 +779,10 @@ export function orbitPanel(ctx: Desk, a: Asset): void {
       rig?.turn(e.key === "ArrowLeft" ? -0.18 : 0.18);
     }
   };
+  choose(initial);
+  if (inspectOnly)
+    for (const id of ["design", "split", "film"])
+      el<HTMLButtonElement>('[data-act="' + id + '"]', p.root).hidden = true;
   on(p, "turn", () => {
     spin = !spin;
     rig?.spin(spin);

@@ -31,24 +31,22 @@ test("剧册接受本机素材并拒绝断开的场景绑定", () => {
 test("原生分层使用本次 Key、原画幅和有序的三层清单", async () => {
   credentials("first-key");
   credentials("replacement-key");
-  const send = jest
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          steps: [
-            {
-              type: "model_output",
-              content: [1, 2, 3].map(() => ({
-                type: "image",
-                mime_type: "image/png",
-                data: "aGVsbG8=",
-              })),
-            },
-          ],
-        }),
-      ),
-    );
+  const send = jest.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        steps: [
+          {
+            type: "model_output",
+            content: [1, 2, 3].map(() => ({
+              type: "image",
+              mime_type: "image/png",
+              data: "aGVsbG8=",
+            })),
+          },
+        ],
+      }),
+    ),
+  );
   const result = await splitImage(
     IMAGE,
     1600,
@@ -71,20 +69,18 @@ test("原生分层使用本次 Key、原画幅和有序的三层清单", async (
 });
 test("只返回部分图层时保留现有工程并报告数量", async () => {
   credentials("fixture");
-  jest
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          steps: [
-            {
-              type: "model_output",
-              content: [{ type: "image", data: "aGVsbG8=" }],
-            },
-          ],
-        }),
-      ),
-    );
+  jest.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        steps: [
+          {
+            type: "model_output",
+            content: [{ type: "image", data: "aGVsbG8=" }],
+          },
+        ],
+      }),
+    ),
+  );
   await expect(
     splitImage(
       IMAGE,
@@ -108,4 +104,70 @@ test("清除 Key 后不发出计费请求", async () => {
     ),
   ).rejects.toThrow("Key");
   expect(send).not.toHaveBeenCalled();
+});
+
+test("二次拆得到的子件可入册，外部子件图片在导入时被拒绝", () => {
+  const layer = {
+    name: "头",
+    base: false,
+    url: IMAGE,
+    x: 15,
+    y: 25,
+    w: 30,
+    h: 40,
+  };
+  const child = { ...layer, name: "巾帽", x: 1, y: 1, w: 12, h: 18 };
+  const book: Book = {
+    id: "nested",
+    version: 1,
+    title: "试偶",
+    episodes: [episode("一折")],
+    assets: [
+      {
+        id: "puppet",
+        kind: "actor",
+        name: "影偶",
+        note: "",
+        source: IMAGE,
+        width: 100,
+        height: 100,
+        layers: [{ ...layer, children: [child] }],
+      },
+    ],
+  };
+  expect(validBook(book, FILM)).toBe(true);
+  child.url = "https://example.invalid/hat.png";
+  expect(validBook(book, FILM)).toBe(false);
+});
+test("父件二次拆分要求全部透明并使用父件的输入图像", async () => {
+  credentials("fixture");
+  const send = jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          steps: [
+            {
+              type: "model_output",
+              content: [1, 2, 3].map(() => ({
+                type: "image",
+                mime_type: "image/png",
+                data: "aGVsbG8=",
+              })),
+            },
+          ],
+        }),
+      ),
+    );
+  await splitImage(
+    IMAGE,
+    100,
+    150,
+    ["后发", "脸", "冠"],
+    new AbortController().signal,
+    true,
+  );
+  const req = JSON.parse(String(send.mock.calls[0][1]?.body));
+  expect(req.input[1].text).toContain("Every output is on true alpha");
+  expect(req.input[1].text).not.toContain("fully inpainted opaque background");
 });

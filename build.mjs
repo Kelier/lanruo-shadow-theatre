@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { iconPaths } from "./build-icons.mjs";
 import { build } from "esbuild";
 
 /** 将素材内嵌为数据地址，使发布后的演出也能离线打开。 */
@@ -14,6 +15,7 @@ const [template, filmSpec, audio, bundle] = await Promise.all([
   build({
     entryPoints: ["src/workshop.ts"],
     bundle: true,
+    define: { __ICON_PATHS__: JSON.stringify(iconPaths()) },
     minify: true,
     target: "es2022",
     write: false,
@@ -29,12 +31,17 @@ const rehearsal = {
 };
 const payload = JSON.stringify({
   rehearsal,
+  roleAtlas: await dataUrl("assets/role-atlas.webp", "image/webp"),
   beats: film.beats,
   assets: film.assets,
   audio,
   cost: film.cost,
 }).replaceAll("<", "\\u003c");
-const css = await readFile("src/style.css", "utf8");
+const css = (
+  await Promise.all(
+    ["src/style.css", "src/curtain.css"].map((file) => readFile(file, "utf8")),
+  )
+).join("\n");
 const html = template
   .replace("__STYLE__", () => css)
   .replace("__JS__", () =>

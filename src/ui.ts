@@ -1,109 +1,15 @@
-import {
-  createElement,
-  Theater,
-  BookOpen,
-  LibraryBig,
-  Plus,
-  SlidersHorizontal,
-  Download,
-  Upload,
-  Play,
-  Pause,
-  Film,
-  Clapperboard,
-  ScrollText,
-  Drama,
-  Layers,
-  Box,
-  Orbit,
-  RotateCcw,
-  RotateCw,
-  KeyRound,
-  X,
-  ChevronDown,
-  ChevronRight,
-  ChevronLeft,
-  Check,
-  Pencil,
-  Trash2,
-  Volume2,
-  VolumeX,
-  Captions,
-  ImagePlus,
-  WandSparkles,
-  Grip,
-  FileVideo,
-  Save,
-  ListMusic,
-  MoveUp,
-  MoveDown,
-  BookOpenCheck,
-  FolderOpen,
-  Lamp,
-  Mountain,
-  Maximize,
-  CircleStop,
-  LoaderCircle,
-  FileText,
-} from "lucide";
 import type { Book, Episode, Asset } from "./book";
 import type { Film as FilmData } from "./types";
-const ICONS = {
-  theater: Theater,
-  book: BookOpen,
-  library: LibraryBig,
-  plus: Plus,
-  settings: SlidersHorizontal,
-  download: Download,
-  upload: Upload,
-  play: Play,
-  pause: Pause,
-  film: Film,
-  shots: Clapperboard,
-  script: ScrollText,
-  cast: Drama,
-  layers: Layers,
-  box: Box,
-  orbit: Orbit,
-  reset: RotateCcw,
-  spin: RotateCw,
-  key: KeyRound,
-  close: X,
-  down: ChevronDown,
-  right: ChevronRight,
-  left: ChevronLeft,
-  check: Check,
-  edit: Pencil,
-  trash: Trash2,
-  sound: Volume2,
-  mute: VolumeX,
-  subs: Captions,
-  image: ImagePlus,
-  magic: WandSparkles,
-  grip: Grip,
-  video: FileVideo,
-  save: Save,
-  music: ListMusic,
-  up: MoveUp,
-  lower: MoveDown,
-  edition: BookOpenCheck,
-  folder: FolderOpen,
-  lamp: Lamp,
-  scene: Mountain,
-  full: Maximize,
-  stop: CircleStop,
-  loading: LoaderCircle,
-  text: FileText,
-};
-export type Icon = keyof typeof ICONS;
-/** 统一图标语汇，按钮通过文本或无障碍标签提供名称。 */
+declare const __ICON_PATHS__: Record<string, string>;
+export type Icon = string;
+const ICONS = __ICON_PATHS__;
+/** 输出离线可用的刻线图标。 */
 export function icon(name: Icon): string {
-  return createElement(ICONS[name], {
-    "aria-hidden": "true",
-    width: 19,
-    height: 19,
-    "stroke-width": 1.6,
-  }).outerHTML;
+  return (
+    '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 256 256" fill="currentColor">' +
+    (ICONS[name] ?? "") +
+    "</svg>"
+  );
 }
 /** 用于插入纯文本或属性的转义。 */
 export function esc(s: unknown): string {
@@ -207,6 +113,7 @@ export function panel(
     content +
     '</div><output class="sheet-status" aria-live="polite"></output>';
   document.body.append(root);
+  root.setAttribute("aria-label", title);
   root.showModal();
   const controller = new AbortController(),
     cleanups: (() => void)[] = [];
