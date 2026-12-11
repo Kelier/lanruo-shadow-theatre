@@ -1,3 +1,4 @@
+import { printBook } from "./print-book";
 import {
   books,
   duration,
@@ -244,7 +245,7 @@ async function refresh(): Promise<void> {
     btn("library", "book", book.title, "book-switch") +
     '<div class="top-actions">' +
     (READER
-      ? ""
+      ? btn("printBook", "book", "图文台本")
       : btn(
           "key",
           "key",
@@ -347,6 +348,10 @@ async function refresh(): Promise<void> {
   action("key", () => settings(ctx));
   action("library", () => (READER ? readerContents() : volumePanel()));
   action("export", volumeExport);
+  action("printBook", () => {
+    pause();
+    printBook(book, FILM);
+  });
   action("prev", () => jump(-1));
   action("next", () => jump(1));
   action("play", toggle);
@@ -488,6 +493,7 @@ function volumeExport(): void {
       " 折 · " +
       book.assets.length +
       ' 件素材</small></div></div><div class="actions">' +
+      btn("press", "book", "图文台本") +
       btn("movie", "video", "全册视频") +
       btn("book", "download", "下载离线剧册", "primary") +
       "</div>",
@@ -496,6 +502,10 @@ function volumeExport(): void {
     download(editionFile(), book.title + "－剧册.html");
     p.close();
     notify("已导出，可离线播放或重新导入编辑");
+  });
+  on(p, "press", () => {
+    p.close();
+    printBook(book, FILM);
   });
   on(p, "movie", () => {
     p.close();

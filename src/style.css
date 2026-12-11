@@ -1255,3 +1255,11 @@ button[hidden] {
 .file-button:has(input:focus-visible) {
   outline: 2px solid #a66d44;
 }
+#press-preview {
+  display: block;
+  width: 100%;
+  height: min(62dvh, 620px);
+  border: 1px solid var(--rule);
+  background: var(--white);
+  border-radius: 3px;
+}
