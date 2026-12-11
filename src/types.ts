@@ -7,6 +7,6 @@ export interface Sprite {
   x: number; y: number; w: number; h: number; url: string;
 }
 export interface Film {
-  assets: Record<string, Sprite>; beats: Beat[]; audio: string; cost: string;
+  rehearsal?:{seconds:number[];audio:string}; assets: Record<string, Sprite>; beats: Beat[]; audio: string; cost: string;
 }
 export type Point = {x: number; y: number};
